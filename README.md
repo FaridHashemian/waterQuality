@@ -11,7 +11,15 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/01_explore_data.py   --data-root /Users/farid/Downloads/WaterQuality
 python scripts/02_build_features.py --data-root /Users/farid/Downloads/WaterQuality --quicklook
+python scripts/03_extract_embeddings.py --data-root /Users/farid/Downloads/WaterQuality
+python scripts/04_finetune_cnn.py       --data-root /Users/farid/Downloads/WaterQuality
+python scripts/05_compare_models.py     --data-root /Users/farid/Downloads/WaterQuality
 ```
+
+DINOv3 weights on Hugging Face are gated. Before step 3, open
+https://huggingface.co/facebook/dinov3-vits16-pretrain-lvd1689m, accept the licence,
+and run `huggingface-cli login` once. Until access is granted, step 3 skips DINOv3
+and `--backbones resnet50 dinov2` gives a stand-in.
 
 Outputs go to `outputs/` (git-ignored).
 
@@ -27,6 +35,11 @@ Outputs go to `outputs/` (git-ignored).
 | `wq/features.py` | band alignment, water mask, window features, RGB features, quick-look |
 | `scripts/01_explore_data.py` | counts and distributions report |
 | `scripts/02_build_features.py` | feature tables per capture and per point, correlation with labels |
+| `wq/tiles.py` | 224 px RGB water tiles within 10 m of each sample point |
+| `wq/evaluation.py` | leave-one-point-out CV, metrics, bootstrap CIs, permutation test |
+| `scripts/03_extract_embeddings.py` | tiles + frozen ResNet-50 and DINOv3 embeddings |
+| `scripts/04_finetune_cnn.py` | ResNet-18/50 fine-tuned end to end, one model per held-out point |
+| `scripts/05_compare_models.py` | every model on the same folds; metrics table and plots |
 
 ## The pipeline in 10 steps
 
@@ -57,6 +70,27 @@ Outputs go to `outputs/` (git-ignored).
 10. **Aggregate per point.** Median over captures where the point is on water, joined
     with labels, then Spearman correlation with each target. With 15 points this is a
     screening step only; model selection must use leave-one-point-out CV.
+
+## Model comparison (steps 3 to 5)
+
+All models are scored the same way: leave-one-point-out over the 15 points. Every
+row (capture or tile) carries its point_id, a fold holds out all rows of one point,
+hyperparameters are tuned only on the 14 training points (inner grouped CV), and the
+point's prediction is the mean over its rows. Metrics are computed on the 15
+point-level predictions: RMSE, MSE, MAE, out-of-sample R2, RMSE/SD, bias, Pearson r,
+Spearman rho, bootstrap 95% CIs over points, and a permutation p-value.
+
+| Family | Models |
+|---|---|
+| Baseline | mean of training points |
+| Linear | simple linear regression on red band, on R/G, on the best single feature (chosen inside the fold); ridge on 12 expert features and on all features; PLS |
+| ML | random forest, gradient boosting, SVR, Gaussian process |
+| Deep learning | frozen ResNet-50 embeddings + ridge / SVR; ResNet-18 fine-tuned end to end |
+| DINOv3 | frozen DINOv3 embeddings (CLS + mean patch) + ridge (linear probe), k-NN (DINO's evaluation), SVR |
+
+Useful options for `05_compare_models.py`: `--exclude-points 15` (turbidity "<1") or
+`12` (potassium ">12") for sensitivity runs, `--log-target`, `--n-perm` and
+`--n-perm-slow` for the permutation test.
 
 ## Known limits
 

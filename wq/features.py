@@ -182,6 +182,8 @@ def capture_features(paths: dict[str, str], metas: dict[str, dict], point_lat: f
         sel = mask & disk(mask.shape, col, row, rad / gsd) if inside else np.zeros_like(mask)
         f.update(band_features(refl, sel, f"w{rad:g}m"))
 
+    rgb = rmask = None
+    rc = rr = np.nan
     if "RGB" in paths and paths["RGB"] and inside:                  # f.
         mr = metas["RGB"]
         rgb = np.asarray(Image.open(paths["RGB"]).convert("RGB"))
@@ -199,7 +201,8 @@ def capture_features(paths: dict[str, str], metas: dict[str, dict], point_lat: f
             f.update(rgb_features(rgb, sel, f"rgb_w{rad:g}m"))
 
     if return_layers:
-        return f, {"refl": refl, "mask": mask, "ndwi": ndwi}
+        return f, {"refl": refl, "mask": mask, "ndwi": ndwi,
+                   "rgb": rgb, "rgb_mask": rmask, "rgb_point": (rc, rr)}
     return f
 
 
