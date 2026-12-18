@@ -1,0 +1,11 @@
+# Never commit data or generated outputs
+outputs/
+*.TIF
+*.tif
+*.JPG
+*.jpg
+*.xlsx
+*.zip
+__pycache__/
+.venv/
+.DS_Store
