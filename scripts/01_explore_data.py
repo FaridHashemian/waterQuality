@@ -1,7 +1,7 @@
 """Step 1: how much data do we have, and how are labels, metadata and pixels distributed?
 
-Usage (on the Mac, from the repo root):
-    python scripts/01_explore_data.py --data-root /Users/farid/Downloads/WaterQuality
+Usage (from the repo folder, with the wq environment active):
+    python scripts/01_explore_data.py
 
 Writes everything to outputs/01_explore/ :
     inventory_files.csv      one row per image file, with XMP metadata
@@ -39,11 +39,14 @@ def savefig(fig, out: Path, name: str):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data-root", type=Path, default=config.DATA_ROOT)
-    ap.add_argument("--out", type=Path, default=Path("outputs/01_explore"))
+    ap.add_argument("--data-root", type=Path, default=None,
+                    help="data folder (default: WQ_DATA_ROOT or ../WaterQuality next to the repo)")
+    ap.add_argument("--out", type=Path, default=config.OUTPUTS / "01_explore")
     ap.add_argument("--pixel-captures", type=int, default=2,
                     help="captures per point to sample pixels from (pixel histograms)")
     args = ap.parse_args()
+    args.data_root = config.find_data_root(args.data_root)
+    print(f"Data folder: {args.data_root}")
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
     july = args.data_root / config.JULY_DIR
@@ -171,7 +174,7 @@ def main():
               "- Saturated pixel fraction (DN = 65520) by band:", "",
               sat_df.groupby("band")["saturated_frac"].describe().round(4).to_markdown(), ""]
 
-    (out / "summary.md").write_text("\n".join(lines))
+    (out / "summary.md").write_text("\n".join(lines), encoding="utf-8")
     print("\n".join(lines))
     print(f"\nWrote {out.resolve()}")
 

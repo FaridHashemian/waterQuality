@@ -13,7 +13,8 @@ Usage:
     python scripts/04_finetune_cnn.py --arch resnet50 --epochs 20
 
 Writes outputs/04_finetune/predictions_<arch>.csv (model, target, point_id, y_true, y_pred).
-On Apple Silicon (MPS) ResNet-18 takes a few minutes per fold; on CPU expect much longer.
+On an NVIDIA GPU (CUDA, mixed precision) ResNet-18 takes well under a minute per fold;
+on Apple Silicon (MPS) a few minutes; on CPU expect much longer.
 """
 from __future__ import annotations
 
@@ -68,6 +69,8 @@ def train_fold(tiles_tr, y_tr, tiles_te, args, device, seed):
                             weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.epochs)
     loss_fn = torch.nn.SmoothL1Loss()
+    use_amp = device == "cuda" and not args.no_amp             # mixed precision on NVIDIA GPUs
+    scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
     n = len(tiles_tr)
     for ep in range(args.epochs):
         net.train()
@@ -75,8 +78,12 @@ def train_fold(tiles_tr, y_tr, tiles_te, args, device, seed):
         for i in range(0, n, args.batch):
             idx = perm[i: i + args.batch]
             x = augment(to_tensor(tiles_tr[idx], device))
-            loss = loss_fn(net(x), yt[idx].to(device))
-            opt.zero_grad(); loss.backward(); opt.step()
+            with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=use_amp):
+                loss = loss_fn(net(x).float(), yt[idx].to(device))
+            opt.zero_grad()
+            scaler.scale(loss).backward()
+            scaler.step(opt)
+            scaler.update()
         sched.step()
     net.eval()
     preds = []
@@ -91,17 +98,21 @@ def train_fold(tiles_tr, y_tr, tiles_te, args, device, seed):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data-root", type=Path, default=config.DATA_ROOT)
-    ap.add_argument("--tiles", type=Path, default=Path("outputs/03_embeddings/tiles.npz"))
-    ap.add_argument("--out", type=Path, default=Path("outputs/04_finetune"))
+    ap.add_argument("--data-root", type=Path, default=None,
+                    help="data folder (default: WQ_DATA_ROOT or ../WaterQuality next to the repo)")
+    ap.add_argument("--tiles", type=Path, default=config.OUTPUTS / "03_embeddings" / "tiles.npz")
+    ap.add_argument("--out", type=Path, default=config.OUTPUTS / "04_finetune")
     ap.add_argument("--arch", default="resnet18", choices=["resnet18", "resnet50"])
     ap.add_argument("--epochs", type=int, default=15)
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--exclude-points", type=int, nargs="*", default=[])
+    ap.add_argument("--no-amp", action="store_true", help="turn off mixed precision on CUDA")
     ap.add_argument("--no-pretrained", action="store_true", help="random weights; smoke test only")
     args = ap.parse_args()
+    args.data_root = config.find_data_root(args.data_root)
+    print(f"Data folder: {args.data_root}")
     args.out.mkdir(parents=True, exist_ok=True)
 
     d = np.load(args.tiles)
@@ -111,6 +122,10 @@ def main():
     tiles, groups = tiles[keep], groups[keep]
     Y = labels.loc[groups, config.TARGETS].to_numpy(float)
     device = pick_device()
+    if device == "cuda":
+        import torch
+        torch.backends.cudnn.benchmark = True
+        print(f"GPU: {torch.cuda.get_device_name(0)}")
     print(f"{len(tiles)} tiles, {len(np.unique(groups))} points, device {device}")
 
     rows, t0 = [], time.time()

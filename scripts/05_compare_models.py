@@ -152,11 +152,12 @@ def embedding_models(family: str, label: str):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data-root", type=Path, default=config.DATA_ROOT)
-    ap.add_argument("--features", type=Path, default=Path("outputs/02_features/features_by_capture.csv"))
-    ap.add_argument("--emb-dir", type=Path, default=Path("outputs/03_embeddings"))
-    ap.add_argument("--finetune-dir", type=Path, default=Path("outputs/04_finetune"))
-    ap.add_argument("--out", type=Path, default=Path("outputs/05_compare"))
+    ap.add_argument("--data-root", type=Path, default=None,
+                    help="data folder (default: WQ_DATA_ROOT or ../WaterQuality next to the repo)")
+    ap.add_argument("--features", type=Path, default=config.OUTPUTS / "02_features" / "features_by_capture.csv")
+    ap.add_argument("--emb-dir", type=Path, default=config.OUTPUTS / "03_embeddings")
+    ap.add_argument("--finetune-dir", type=Path, default=config.OUTPUTS / "04_finetune")
+    ap.add_argument("--out", type=Path, default=config.OUTPUTS / "05_compare")
     ap.add_argument("--targets", nargs="+", default=config.TARGETS)
     ap.add_argument("--exclude-points", type=int, nargs="*", default=[],
                     help="e.g. 15 (turbidity '<1') or 12 (potassium '>12') for a sensitivity run")
@@ -168,6 +169,8 @@ def main():
                          "each one re-runs the full LOPO, so 100 can take hours")
     ap.add_argument("--n-boot", type=int, default=2000)
     args = ap.parse_args()
+    args.data_root = config.find_data_root(args.data_root)
+    print(f"Data folder: {args.data_root}")
     args.out.mkdir(parents=True, exist_ok=True)
     yt = (np.log1p, np.expm1) if args.log_target else None
 
@@ -254,7 +257,7 @@ def write_report(met, args):
              "label shuffles that scored as well, so small is good.", ""]
     for t, d in met.groupby("target"):
         lines += [f"## {t}", "", d[cols].round(3).to_markdown(index=False), ""]
-    (args.out / "results.md").write_text("\n".join(lines))
+    (args.out / "results.md").write_text("\n".join(lines), encoding="utf-8")
     print("\n".join(lines))
 
 

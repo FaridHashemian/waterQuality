@@ -1,7 +1,7 @@
 """Step 2: engineer features from every capture and summarise them per sample point.
 
-Usage (on the Mac, from the repo root):
-    python scripts/02_build_features.py --data-root /Users/farid/Downloads/WaterQuality --quicklook
+Usage (from the repo folder, with the wq environment active):
+    python scripts/02_build_features.py --quicklook
 
 Writes to outputs/02_features/ :
     features_by_capture.csv  one row per capture (~70 rows, ~230 features)
@@ -57,11 +57,14 @@ DICTIONARY = [
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data-root", type=Path, default=config.DATA_ROOT)
-    ap.add_argument("--out", type=Path, default=Path("outputs/02_features"))
+    ap.add_argument("--data-root", type=Path, default=None,
+                    help="data folder (default: WQ_DATA_ROOT or ../WaterQuality next to the repo)")
+    ap.add_argument("--out", type=Path, default=config.OUTPUTS / "02_features")
     ap.add_argument("--quicklook", action="store_true", help="save a check image per capture")
     ap.add_argument("--limit", type=int, default=0, help="process only N captures (testing)")
     args = ap.parse_args()
+    args.data_root = config.find_data_root(args.data_root)
+    print(f"Data folder: {args.data_root}")
     out = args.out
     (out / "quicklook").mkdir(parents=True, exist_ok=True)
     july = args.data_root / config.JULY_DIR

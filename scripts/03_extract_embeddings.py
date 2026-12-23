@@ -11,7 +11,7 @@ DINOv3 weights on Hugging Face are gated: open the model page while logged in, a
 the licence, then run `huggingface-cli login` once on this machine.
 
 Usage:
-    python scripts/03_extract_embeddings.py --data-root /Users/farid/Downloads/WaterQuality
+    python scripts/03_extract_embeddings.py
     python scripts/03_extract_embeddings.py --backbones dinov3 --dinov3-id facebook/dinov3-vitl16-pretrain-sat493m
 
 Writes outputs/03_embeddings/ :
@@ -137,8 +137,9 @@ def _random_dinov3():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data-root", type=Path, default=config.DATA_ROOT)
-    ap.add_argument("--out", type=Path, default=Path("outputs/03_embeddings"))
+    ap.add_argument("--data-root", type=Path, default=None,
+                    help="data folder (default: WQ_DATA_ROOT or ../WaterQuality next to the repo)")
+    ap.add_argument("--out", type=Path, default=config.OUTPUTS / "03_embeddings")
     ap.add_argument("--backbones", nargs="+", default=["resnet50", "dinov3"],
                     choices=["resnet50", "dinov3", "dinov2"])
     ap.add_argument("--dinov3-id", default="facebook/dinov3-vits16-pretrain-lvd1689m")
@@ -147,6 +148,8 @@ def main():
     ap.add_argument("--rebuild-tiles", action="store_true")
     ap.add_argument("--no-pretrained", action="store_true", help="random weights; smoke test only")
     args = ap.parse_args()
+    args.data_root = config.find_data_root(args.data_root)
+    print(f"Data folder: {args.data_root}")
     args.out.mkdir(parents=True, exist_ok=True)
 
     tiles_file = args.out / "tiles.npz"

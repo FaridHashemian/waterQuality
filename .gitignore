@@ -9,3 +9,14 @@ outputs/
 __pycache__/
 .venv/
 .DS_Store
+
+# In case the data folder is copied into the repo folder
+vedmani/
+Water Quality/
+summary/
+agents_work/
+wandb/
+*.pth
+*.npz
+*.docx
+*.pptx

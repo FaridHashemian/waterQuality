@@ -4,6 +4,7 @@ SAT493M = ((0.430, 0.411, 0.296), (0.213, 0.156, 0.143))     # DINOv3 satellite 
 
 
 def pick_device() -> str:
+    """CUDA (NVIDIA GPU, e.g. on Windows) first, then Apple Silicon, then CPU."""
     import torch
     if torch.cuda.is_available():
         return "cuda"

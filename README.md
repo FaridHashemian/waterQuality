@@ -4,30 +4,66 @@ Code to inventory the July 2025 DJI Mavic 3M data, look at how labels and pixels
 are distributed, and engineer image features per sample point (W1 to W15) for
 predicting turbidity, nitrate and potassium.
 
-No data lives in this repo. Point the scripts at the WaterQuality folder.
+No data lives in this repo. The scripts look for the data next to the repo:
 
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-python scripts/01_explore_data.py   --data-root /Users/farid/Downloads/WaterQuality
-python scripts/02_build_features.py --data-root /Users/farid/Downloads/WaterQuality --quicklook
-python scripts/03_extract_embeddings.py --data-root /Users/farid/Downloads/WaterQuality
-python scripts/04_finetune_cnn.py       --data-root /Users/farid/Downloads/WaterQuality
-python scripts/05_compare_models.py     --data-root /Users/farid/Downloads/WaterQuality
 ```
+<parent folder>\
+    WaterQuality\     data (vedmani\WaterQ_July1\W1..W15 and the label workbooks)
+    waterQuality\     this repo (any folder name works)
+```
+
+On Windows two sibling folders cannot differ only by letter case, so if your clone and
+the data clash, either name the clone something else (for example `waterQuality-code`),
+or set the data path yourself. The data folder is found in this order:
+`--data-root` on the command line, then the `WQ_DATA_ROOT` environment variable, then
+`WaterQuality` next to the repo, then the repo folder itself (if the data was copied in;
+`.gitignore` keeps it out of git). Outputs always go to `<repo>\outputs\`.
+
+### Setup on Windows with an NVIDIA GPU (conda environment `wq`)
+
+```powershell
+conda create -n wq python=3.11 -y
+conda activate wq
+# 1) PyTorch with CUDA first. Plain "pip install torch" on Windows gives a CPU-only build.
+#    Pick the line for your driver at https://pytorch.org/get-started/locally/ , e.g.:
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+# 2) everything else
+pip install -r requirements.txt
+python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+```
+
+If `wq` is a venv instead: `python -m venv wq` then `wq\Scripts\activate`, and the same pip lines.
 
 DINOv3 weights on Hugging Face are gated. Before step 3, open
 https://huggingface.co/facebook/dinov3-vits16-pretrain-lvd1689m, accept the licence,
-and run `huggingface-cli login` once. Until access is granted, step 3 skips DINOv3
-and `--backbones resnet50 dinov2` gives a stand-in.
+and run `hf auth login` (older versions: `huggingface-cli login`) once. Until access is
+granted, step 3 skips DINOv3 and `--backbones resnet50 dinov2` gives a stand-in.
 
-Outputs go to `outputs/` (git-ignored).
+### Run
+
+From the repo folder, with `wq` active:
+
+```powershell
+# optional, only if the data is not in ..\WaterQuality
+$env:WQ_DATA_ROOT = "D:\path\to\WaterQuality"
+
+python scripts\01_explore_data.py
+python scripts\02_build_features.py --quicklook
+python scripts\03_extract_embeddings.py
+python scripts\04_finetune_cnn.py
+python scripts\05_compare_models.py
+```
+
+Or run all five in order with `powershell -ExecutionPolicy Bypass -File run_all.ps1`.
+Each script prints the data folder it found and the device (`cuda` on the GPU machine).
+On a Mac or Linux the same commands work with `/` instead of `\`.
 
 ## Layout
 
 | File | What it does |
 |---|---|
-| `wq/config.py` | paths, band names, constants |
+| `wq/config.py` | data-folder discovery, output folder, band names, constants |
+| `run_all.ps1` | runs steps 1 to 5 in order on Windows, stops at the first error |
 | `wq/metadata.py` | parse file names and DJI XMP; group 5 files into one capture |
 | `wq/labels.py` | lab replicates, censored values (`<1`, `>12`), 18-band handheld spectra, point GPS |
 | `wq/radiometry.py` | raw DN to reflectance estimate (black level, vignetting, gain/exposure, sunlight sensor) |
