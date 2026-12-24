@@ -52,9 +52,10 @@ python scripts\02_build_features.py --quicklook
 python scripts\03_extract_embeddings.py
 python scripts\04_finetune_cnn.py
 python scripts\05_compare_models.py
+python scripts\06_small_data_model.py
 ```
 
-Or run all five in order with `powershell -ExecutionPolicy Bypass -File run_all.ps1`.
+Or run all six in order with `powershell -ExecutionPolicy Bypass -File run_all.ps1`.
 Each script prints the data folder it found and the device (`cuda` on the GPU machine).
 On a Mac or Linux the same commands work with `/` instead of `\`.
 
@@ -63,7 +64,7 @@ On a Mac or Linux the same commands work with `/` instead of `\`.
 | File | What it does |
 |---|---|
 | `wq/config.py` | data-folder discovery, output folder, band names, constants |
-| `run_all.ps1` | runs steps 1 to 5 in order on Windows, stops at the first error |
+| `run_all.ps1` | runs steps 1 to 6 in order on Windows, stops at the first error |
 | `wq/metadata.py` | parse file names and DJI XMP; group 5 files into one capture |
 | `wq/labels.py` | lab replicates, censored values (`<1`, `>12`), 18-band handheld spectra, point GPS |
 | `wq/radiometry.py` | raw DN to reflectance estimate (black level, vignetting, gain/exposure, sunlight sensor) |
@@ -76,6 +77,8 @@ On a Mac or Linux the same commands work with `/` instead of `\`.
 | `scripts/03_extract_embeddings.py` | tiles + frozen ResNet-50 and DINOv3 embeddings |
 | `scripts/04_finetune_cnn.py` | ResNet-18/50 fine-tuned end to end, one model per held-out point |
 | `scripts/05_compare_models.py` | every model on the same folds; metrics table and plots |
+| `wq/smalldata.py` | label noise from lab replicates, fixed ridge, best-of-family permutation test |
+| `scripts/06_small_data_model.py` | a few models fixed in advance, with a pass/fail check |
 
 ## The pipeline in 10 steps
 
@@ -128,7 +131,18 @@ Useful options for `05_compare_models.py`: `--exclude-points 15` (turbidity "<1"
 `12` (potassium ">12") for sensitivity runs, `--log-target`, `--n-perm` and
 `--n-perm-slow` for the permutation test.
 
+## Small-data models (step 6)
+
+Step 6 needs only step 2's features and no GPU. It measures how far the two lab replicates
+of each point disagree (which caps the R2 any model can reach), scores three small image
+models chosen in advance, and saves a model only if it beats guessing the average on
+held-out points with a permutation p-value below 0.05. It also scores one model with a
+random capture split on shuffled labels, to show how much that kind of split leaks.
+
 ## Known limits
+
+- The 2024 waypoint folders are not used: judging by image GPS, only waypoint 5
+  has frames over its listed coordinates, and that round has no nitrate or potassium labels.
 
 - Reflectance scale is relative; without a calibration panel, compare shots, not absolute values.
 - The point projection assumes nadir view and flat water at take-off height.
