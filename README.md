@@ -86,6 +86,8 @@ On a Mac or Linux the same commands work with `/` instead of `\`.
 | `scripts/09_embed_many.py` | about 20 pretrained vision models applied to every tile |
 | `wq/manyheads.py` | 11 prediction heads, scored with whole points held out |
 | `scripts/10_compare_many.py` | leaderboard, and the best score luck gives on shuffled lab values |
+| `wq/finetune.py` | LoRA fine-tuning of a vision transformer on clips cut on the GPU |
+| `scripts/11_dinov2_clips.py` | DINOv2 trained on about 200 clips per photo, scored on new points and on a random split |
 | `run_tiles.ps1` | runs steps 8 to 10 on Windows |
 
 ## The pipeline in 10 steps
@@ -165,6 +167,14 @@ Step 9 runs the pretrained models listed by `--list`; a model that cannot be dow
 skipped. Step 10 combines every embedding with 11 heads and repeats the whole search on
 500 sets of shuffled lab values. More tiles do not add lab values, so tiles of one point are
 never split between training and test, and scores use one prediction per point.
+
+## DINOv2 trained on clips (step 11)
+
+`python scripts/11_dinov2_clips.py` reads the photos directly, so it does not need steps 8 to 10. It cuts about
+200 overlapping clips per photo and trains DINOv2 on them. The report puts two scores side
+by side: whole points held out (how it does on new water) and a random split of clips, on
+real and on shuffled lab values. A high score on shuffled values shows that a random split
+rewards recognising the point. Every training is saved, so rerun the command to continue.
 
 ## Known limits
 
