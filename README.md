@@ -53,9 +53,10 @@ python scripts\03_extract_embeddings.py
 python scripts\04_finetune_cnn.py
 python scripts\05_compare_models.py
 python scripts\06_small_data_model.py
+python scripts\07_few_label_vision.py
 ```
 
-Or run all six in order with `powershell -ExecutionPolicy Bypass -File run_all.ps1`.
+Or run all seven in order with `powershell -ExecutionPolicy Bypass -File run_all.ps1`.
 Each script prints the data folder it found and the device (`cuda` on the GPU machine).
 On a Mac or Linux the same commands work with `/` instead of `\`.
 
@@ -64,7 +65,7 @@ On a Mac or Linux the same commands work with `/` instead of `\`.
 | File | What it does |
 |---|---|
 | `wq/config.py` | data-folder discovery, output folder, band names, constants |
-| `run_all.ps1` | runs steps 1 to 6 in order on Windows, stops at the first error |
+| `run_all.ps1` | runs steps 1 to 7 in order on Windows, stops at the first error |
 | `wq/metadata.py` | parse file names and DJI XMP; group 5 files into one capture |
 | `wq/labels.py` | lab replicates, censored values (`<1`, `>12`), 18-band handheld spectra, point GPS |
 | `wq/radiometry.py` | raw DN to reflectance estimate (black level, vignetting, gain/exposure, sunlight sensor) |
@@ -79,6 +80,7 @@ On a Mac or Linux the same commands work with `/` instead of `\`.
 | `scripts/05_compare_models.py` | every model on the same folds; metrics table and plots |
 | `wq/smalldata.py` | label noise from lab replicates, fixed ridge, best-of-family permutation test |
 | `scripts/06_small_data_model.py` | a few models fixed in advance, with a pass/fail check |
+| `scripts/07_few_label_vision.py` | two few-label recipes on the DINO embeddings, with the same kind of check |
 
 ## The pipeline in 10 steps
 
@@ -138,6 +140,14 @@ of each point disagree (which caps the R2 any model can reach), scores three sma
 models chosen in advance, and saves a model only if it beats guessing the average on
 held-out points with a permutation p-value below 0.05. It also scores one model with a
 random capture split on shuffled labels, to show how much that kind of split leaks.
+
+## Few-label vision recipes (step 7)
+
+Step 7 needs step 3's DINO embeddings and no GPU. It tests two recipes chosen from the
+vision literature before seeing any result: 5 principal components plus ridge, and the 3
+embedding directions that repeat best across captures of the same point plus ridge. The
+threshold is stricter than step 6 because it covers all three targets. Please do not add
+more recipes until one passes: with 15 points one eventually will by luck.
 
 ## Known limits
 
