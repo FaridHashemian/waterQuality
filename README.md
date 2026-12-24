@@ -81,6 +81,12 @@ On a Mac or Linux the same commands work with `/` instead of `\`.
 | `wq/smalldata.py` | label noise from lab replicates, fixed ridge, best-of-family permutation test |
 | `scripts/06_small_data_model.py` | a few models fixed in advance, with a pass/fail check |
 | `scripts/07_few_label_vision.py` | two few-label recipes on the DINO embeddings, with the same kind of check |
+| `wq/lighting.py` | JPG lighting correction tied to the calibrated bands, glint removal |
+| `scripts/08_tiles32.py` | 32 water tiles per photo: raw, light-corrected, calibrated bands |
+| `scripts/09_embed_many.py` | about 20 pretrained vision models applied to every tile |
+| `wq/manyheads.py` | 11 prediction heads, scored with whole points held out |
+| `scripts/10_compare_many.py` | leaderboard, and the best score luck gives on shuffled lab values |
+| `run_tiles.ps1` | runs steps 8 to 10 on Windows |
 
 ## The pipeline in 10 steps
 
@@ -148,6 +154,17 @@ vision literature before seeing any result: 5 principal components plus ridge, a
 embedding directions that repeat best across captures of the same point plus ridge. The
 threshold is stricter than step 6 because it covers all three targets. Please do not add
 more recipes until one passes: with 15 points one eventually will by luck.
+
+## Many models on 32 tiles (steps 8 to 10)
+
+`powershell -ExecutionPolicy Bypass -File run_tiles.ps1` runs all three; every step saves its
+progress, so run it again after an interruption. Step 8 cuts the 32 water tiles nearest to
+the sample point (3.6 m each, no overlap unless there is too little water within 20 m) in
+three versions, so the effect of the lighting correction can be read from the report.
+Step 9 runs the pretrained models listed by `--list`; a model that cannot be downloaded is
+skipped. Step 10 combines every embedding with 11 heads and repeats the whole search on
+500 sets of shuffled lab values. More tiles do not add lab values, so tiles of one point are
+never split between training and test, and scores use one prediction per point.
 
 ## Known limits
 
