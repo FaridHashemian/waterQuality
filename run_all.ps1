@@ -12,11 +12,12 @@ $steps = @(
     @("scripts\02_build_features.py", "--quicklook"),
     @("scripts\03_extract_embeddings.py"),
     @("scripts\04_finetune_cnn.py"),
-    @("scripts\05_compare_models.py")
+    @("scripts\05_compare_models.py"),
+    @("scripts\06_small_data_model.py")
 )
 foreach ($s in $steps) {
     Write-Host "`n=== python $($s -join ' ') ===" -ForegroundColor Cyan
     python @s
     if ($LASTEXITCODE -ne 0) { Write-Host "Stopped: $($s[0]) failed." -ForegroundColor Red; exit $LASTEXITCODE }
 }
-Write-Host "`nDone. Results: $PSScriptRoot\outputs\05_compare\results.md" -ForegroundColor Green
+Write-Host "`nDone. Results: $PSScriptRoot\outputs\05_compare\results.md and outputs\06_small_data\results.md" -ForegroundColor Green
